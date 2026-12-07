@@ -5,11 +5,18 @@ const int motorPin2 = 1;
 const int motorPin3 = 2;
 const int motorPin4 = 3;
 
-int motorSpeed = 10000;
+// Delay between steps in microseconds: lower = faster.
+// The motor starts at startDelay and ramps down to targetDelay,
+// because a stepper can hold speeds it can't start from.
+int startDelay = 3000;
+int targetDelay = 1600;   // lower this until the motor stalls, then back off a bit
+int rampStep = 20;        // how much the delay drops each cycle
+int motorSpeed = startDelay;
 int count = 0;
 
-int countsperrev = 256;
-int lookup[8] = {B01000, B01100, B00100, B00110, B00010, B00011, B00001, B01001};
+int countsperrev = 512;   // 4-step cycles per output-shaft turn (2048 full steps)
+// Full-step, two coils on: twice the distance per step and more torque than half-step
+int lookup[4] = {B01100, B00110, B00011, B01001};
 /////////////////////////////////////////////////////////////////////////////
 
 void setup() {
@@ -25,9 +32,13 @@ void setup() {
 
 void loop() {
   // put your main code here, to run repeatedly:
-  clockwise();
+//  if (motorSpeed > targetDelay) {
+//    motorSpeed = max(motorSpeed - rampStep, targetDelay);
+//  }
   int value = analogRead(sensorPin);
   if (value >= 500) {
+    for(int i = 0; i <= (value -500) * 5; i++)
+      clockwise();
       Serial.println(value);
   }
 }
@@ -35,7 +46,7 @@ void loop() {
 
 void clockwise()
 {
-  for(int i = 7; i >= 0; i--)
+  for(int i = 3; i >= 0; i--)
 {
   setOutput(i);
   delayMicroseconds(motorSpeed);
@@ -51,4 +62,3 @@ void setOutput(int out)
   digitalWrite(motorPin3, bitRead(lookup[out], 2));
   digitalWrite(motorPin4, bitRead(lookup[out], 3));
 }
-
